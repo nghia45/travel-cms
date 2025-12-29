@@ -21,11 +21,12 @@ export default function BlogCard({
   href = "#",
 }: BlogCardProps) {
   return (
-    <Link
-      href={href}
-      className="group block overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-sky-300 hover:shadow-lg"
-    >
-      <div className="relative h-64 w-full overflow-hidden">
+    <article className="h-entry">
+      <Link
+        href={href}
+        className="group block overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-sky-300 hover:shadow-lg u-url"
+      >
+        <div className="relative h-64 w-full overflow-hidden">
         {/* Background gradient fallback */}
         <div className="absolute inset-0 bg-linear-to-br from-sky-400 to-teal-300"></div>
         
@@ -62,11 +63,11 @@ export default function BlogCard({
       </div>
       
       <div className="p-6">
-        <div className="mb-2 text-sm text-gray-500">{date}</div>
-        <h3 className="mb-3 text-xl font-bold text-gray-900 group-hover:text-sky-600 transition-colors">
+        <time className="dt-published mb-2 text-sm text-gray-500" dateTime={date}>{date}</time>
+        <h3 className="p-name mb-3 text-xl font-bold text-gray-900 group-hover:text-sky-600 transition-colors">
           {title}
         </h3>
-        <p className="line-clamp-3 text-gray-600">{excerpt}</p>
+        <p className="p-summary line-clamp-3 text-gray-600">{excerpt}</p>
         <div className="mt-4 flex items-center text-sm font-medium text-sky-600">
           Đọc thêm
           <svg className="ml-2 h-4 w-4 transition-transform group-hover:translate-x-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -74,7 +75,8 @@ export default function BlogCard({
           </svg>
         </div>
       </div>
-    </Link>
+      </Link>
+    </article>
   );
 }
 

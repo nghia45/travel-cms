@@ -20,9 +20,40 @@ export async function generateMetadata({
     };
   }
 
+  const slugOrId = post.slug || id;
+  const canonicalPath = ROUTES.POST_DETAIL(slugOrId);
+  const canonicalUrl = canonicalPath;
+  const description =
+    post.content ? getExcerpt(post.content, 150) : post.excerpt;
+
   return {
     title: `${post.title} | ${SITE_CONFIG.name}`,
-    description: post.content ? getExcerpt(post.content, 150) : post.excerpt,
+    description,
+    alternates: {
+      canonical: canonicalUrl,
+    },
+    openGraph: {
+      type: "article",
+      siteName: SITE_CONFIG.name,
+      title: post.title,
+      description,
+      url: canonicalUrl,
+      locale: "vi_VN",
+      images: post.image
+        ? [
+            {
+              url: post.image,
+              alt: post.title,
+            },
+          ]
+        : undefined,
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: post.title,
+      description,
+      images: post.image ? [post.image] : undefined,
+    },
   };
 }
 
@@ -68,16 +99,16 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
 
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
           {/* Main Content */}
-          <article className="lg:col-span-8">
+          <article className="h-entry lg:col-span-8">
             {/* Category Badge */}
             <div className="mb-4">
-              <span className="inline-block rounded-full bg-sky-100 px-4 py-1.5 text-sm font-semibold text-sky-700">
+              <span className="p-category inline-block rounded-full bg-sky-100 px-4 py-1.5 text-sm font-semibold text-sky-700">
                 {post.category}
               </span>
             </div>
 
             {/* Title */}
-            <h1 className="mb-4 text-4xl font-bold tracking-tight text-slate-900 sm:text-5xl">
+            <h1 className="p-name mb-4 text-4xl font-bold tracking-tight text-slate-900 sm:text-5xl">
               {post.title}
             </h1>
 
@@ -97,7 +128,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
                     d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"
                   />
                 </svg>
-                <span>{post.date}</span>
+                <time className="dt-published" dateTime={post.date}>{post.date}</time>
               </div>
               <div className="flex items-center gap-2">
                 <svg
@@ -143,7 +174,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
 
             {/* Featured Image */}
             {post.image && post.image.trim() !== "" && !post.image.includes("placeholder") ? (
-              <div className="relative mb-8 h-96 w-full overflow-hidden rounded-2xl border border-slate-200 shadow-lg">
+              <div className="u-photo relative mb-8 h-96 w-full overflow-hidden rounded-2xl border border-slate-200 shadow-lg">
                 <Image
                   src={post.image}
                   alt={post.title}
@@ -172,7 +203,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
 
             {/* Content */}
             {post.content && (
-              <div className="prose prose-slate max-w-none prose-headings:font-bold prose-headings:text-slate-900 prose-p:text-slate-700 prose-p:leading-7 prose-a:text-sky-600 prose-a:no-underline hover:prose-a:underline prose-strong:text-slate-900 prose-ul:text-slate-700 prose-li:text-slate-700">
+              <div className="e-content prose prose-slate max-w-none prose-headings:font-bold prose-headings:text-slate-900 prose-p:text-slate-700 prose-p:leading-7 prose-a:text-sky-600 prose-a:no-underline hover:prose-a:underline prose-strong:text-slate-900 prose-ul:text-slate-700 prose-li:text-slate-700">
                 <div className="rounded-2xl bg-white p-8 shadow-sm">
                   {post.content.split("\n\n").map((para: string, index: number) => (
                     <p key={index} className="mb-6 last:mb-0">
@@ -181,6 +212,14 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
                   ))}
                 </div>
               </div>
+            )}
+            
+            {/* Hidden URL for Microformat */}
+            <a href={ROUTES.POST_DETAIL(post.slug || id)} className="u-url hidden">{ROUTES.POST_DETAIL(post.slug || id)}</a>
+            
+            {/* Hidden summary for Microformat */}
+            {post.excerpt && (
+              <p className="p-summary hidden">{post.excerpt}</p>
             )}
 
             {/* Share Buttons */}
