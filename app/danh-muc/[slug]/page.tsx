@@ -4,9 +4,10 @@ import BlogCard from "../../components/BlogCard";
 import { ROUTES } from "../../lib/constants";
 import type { Post } from "../../lib/types";
 
-export default async function Page({ params }: { params: { slug: string } }) {
-  const data = await getCategoryBySlug(params.slug);
-  const posts = data ? await getPostsByCategory(params.slug) : [];
+export default async function Page({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params;
+  const data = await getCategoryBySlug(slug);
+  const posts = data ? await getPostsByCategory(slug) : [];
 
   if (!data) {
     return (

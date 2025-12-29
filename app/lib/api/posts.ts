@@ -19,7 +19,7 @@ import { mapSanityPostToPost } from "../sanity/mappers";
 export async function getAllPosts(): Promise<Post[]> {
   try {
     const posts = await client.fetch(allPostsQuery);
-    return posts.map(mapSanityPostToPost).filter((post): post is Post => post !== null);
+    return posts.map(mapSanityPostToPost).filter((post: Post | null): post is Post => post !== null);
   } catch (error) {
     console.error("Error fetching all posts:", error);
     return [];
@@ -35,7 +35,7 @@ export async function getFeaturedPosts(limit: number = 6): Promise<Post[]> {
     if (!posts || !Array.isArray(posts)) {
       return [];
     }
-    return posts.map(mapSanityPostToPost).filter((post): post is Post => post !== null);
+    return posts.map(mapSanityPostToPost).filter((post: Post | null): post is Post => post !== null);
   } catch (error) {
     console.error("Error fetching featured posts:", error);
     return [];
@@ -69,14 +69,47 @@ export async function getPostById(idOrSlug: number | string): Promise<Post | nul
     
     // If id is a string, try slug first, then _id
     // Try by slug first (most common case)
-    const postBySlug = await client.fetch(postBySlugQuery, { slug: idOrSlug });
-    if (postBySlug) {
-      return mapSanityPostToPost(postBySlug);
+    let postBySlug = null;
+    try {
+      postBySlug = await client.fetch(postBySlugQuery, { slug: idOrSlug });
+    } catch (slugError) {
+      console.error("Error fetching post by slug:", slugError);
+    }
+    
+    if (postBySlug && postBySlug._id) {
+      const mapped = mapSanityPostToPost(postBySlug);
+      if (mapped) return mapped;
     }
     
     // Fallback to _id if slug didn't work
-    const postById = await client.fetch(postByIdQuery, { id: idOrSlug });
-    return postById ? mapSanityPostToPost(postById) : null;
+    // Sanity _id might have "drafts." prefix, try both
+    let postById = null;
+    try {
+      // Try with the id as-is first
+      postById = await client.fetch(postByIdQuery, { id: idOrSlug });
+      
+      // If not found and doesn't start with "drafts.", try with drafts prefix
+      if (!postById && !idOrSlug.toString().startsWith("drafts.")) {
+        postById = await client.fetch(postByIdQuery, { id: `drafts.${idOrSlug}` });
+      }
+      
+      // If still not found and starts with "drafts.", try without prefix
+      if (!postById && idOrSlug.toString().startsWith("drafts.")) {
+        const idWithoutDrafts = idOrSlug.toString().replace("drafts.", "");
+        postById = await client.fetch(postByIdQuery, { id: idWithoutDrafts });
+      }
+    } catch (idError) {
+      console.error("Error fetching post by id:", idError);
+    }
+    
+    if (postById && postById._id) {
+      const mapped = mapSanityPostToPost(postById);
+      if (mapped) return mapped;
+    }
+    
+    // If still not found, log for debugging
+    console.warn(`Post not found with id/slug: ${idOrSlug}`);
+    return null;
   } catch (error) {
     console.error("Error fetching post by id/slug:", error);
     return null;
@@ -97,7 +130,7 @@ export async function getPostsByCategory(
     if (!posts || !Array.isArray(posts)) {
       return [];
     }
-    return posts.map(mapSanityPostToPost).filter((post): post is Post => post !== null);
+    return posts.map(mapSanityPostToPost).filter((post: Post | null): post is Post => post !== null);
   } catch (error) {
     console.error("Error fetching posts by category:", error);
     return [];
@@ -141,7 +174,7 @@ export async function getRelatedPostsById(
       limit,
     });
     
-    return posts.map(mapSanityPostToPost).filter((post): post is Post => post !== null);
+    return posts.map(mapSanityPostToPost).filter((post: Post | null): post is Post => post !== null);
   } catch (error) {
     console.error("Error fetching related posts:", error);
     return [];
@@ -160,7 +193,7 @@ export async function searchPosts(query: string): Promise<Post[]> {
     const posts = await client.fetch<Post[]>(searchPostsQuery, {
       query: query.trim(),
     } as any);
-    return posts.map(mapSanityPostToPost).filter((post): post is Post => post !== null);
+    return posts.map(mapSanityPostToPost).filter((post: Post | null): post is Post => post !== null);
   } catch (error) {
     console.error("Error searching posts:", error);
     return [];

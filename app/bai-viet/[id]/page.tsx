@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import { getPostById } from "../../lib/api/posts";
 import { SITE_CONFIG, ROUTES } from "../../lib/constants";
 import { getExcerpt } from "../../lib/utils";
@@ -8,9 +9,10 @@ import Link from "next/link";
 export async function generateMetadata({
   params,
 }: {
-  params: { id: string };
+  params: Promise<{ id: string }>;
 }): Promise<Metadata> {
-  const post = await getPostById(params.id);
+  const { id } = await params;
+  const post = await getPostById(id);
 
   if (!post) {
     return {
@@ -24,8 +26,9 @@ export async function generateMetadata({
   };
 }
 
-export default async function Page({ params }: { params: { id: string } }) {
-  const post = await getPostById(params.id);
+export default async function Page({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const post = await getPostById(id);
 
   if (!post) {
     return (
@@ -138,19 +141,34 @@ export default async function Page({ params }: { params: { id: string } }) {
               )}
             </div>
 
-            {/* Featured Image Placeholder */}
-            <div className="mb-8 overflow-hidden rounded-2xl border border-slate-200 bg-gradient-to-br from-sky-100 to-teal-100 shadow-lg">
-              <div className="relative h-96 w-full">
-                <div className="absolute inset-0 flex items-center justify-center">
-                  <div className="text-center">
-                    <div className="mb-4 text-6xl opacity-30">🏞️</div>
-                    <p className="text-sm font-medium text-slate-600">
-                      {post.image}
-                    </p>
+            {/* Featured Image */}
+            {post.image && post.image.trim() !== "" && !post.image.includes("placeholder") ? (
+              <div className="relative mb-8 h-96 w-full overflow-hidden rounded-2xl border border-slate-200 shadow-lg">
+                <Image
+                  src={post.image}
+                  alt={post.title}
+                  fill
+                  className="object-cover"
+                  priority
+                  sizes="(max-width: 768px) 100vw, (max-width: 1200px) 66vw, 800px"
+                  quality={90}
+                  unoptimized={post.image.startsWith("http")}
+                />
+              </div>
+            ) : (
+              <div className="mb-8 overflow-hidden rounded-2xl border border-slate-200 bg-linear-to-br from-sky-100 to-teal-100 shadow-lg">
+                <div className="relative h-96 w-full">
+                  <div className="absolute inset-0 flex items-center justify-center">
+                    <div className="text-center">
+                      <div className="mb-4 text-6xl opacity-30">🏞️</div>
+                      <p className="text-sm font-medium text-slate-600">
+                        Không có hình ảnh
+                      </p>
+                    </div>
                   </div>
                 </div>
               </div>
-            </div>
+            )}
 
             {/* Content */}
             {post.content && (
